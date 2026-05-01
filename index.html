@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Security System Dashboard</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --bg:         #0d0f14;
+      --panel:      #13161f;
+      --border:     #1e2333;
+      --red:        #e53e3e;
+      --red-dim:    #2d1414;
+      --blue:       #3b82f6;
+      --blue-dim:   #0f1f3d;
+      --green:      #22c55e;
+      --green-dim:  #0f2d1a;
+      --yellow:     #f59e0b;
+      --yellow-dim: #2d2010;
+      --text:       #e2e8f0;
+      --muted:      #64748b;
+      --mono:       'Share Tech Mono', monospace;
+      --sans:       'Exo 2', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    header .shield { font-size: 28px; }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+      animation: pulse 2s infinite;
+      margin-left: auto;
+      margin-right: 6px;
+    }
+    .status-label {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--red);
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ── IP Input Bar ── */
+    .ip-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .ip-bar label {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .ip-bar input {
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .ip-bar input:focus { border-color: var(--blue); }
+    .ip-bar button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .ip-bar button:hover { opacity: 0.85; }
+
+    /* ── Sensor Cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .card-header.red  { background: var(--red);  color: #fff; }
+    .card-header.blue { background: var(--blue); color: #fff; }
+
+    .card-body {
+      padding: 24px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .sensor-value {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 3rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .sensor-value .icon { font-size: 2.4rem; }
+    .sensor-value .unit {
+      font-size: 1rem;
+      color: var(--muted);
+      font-family: var(--sans);
+      align-self: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      width: 100%;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .badge.ok    { background: var(--green-dim);  color: var(--green);  }
+    .badge.warn  { background: var(--yellow-dim); color: var(--yellow); }
+    .badge.alert { background: var(--red-dim);    color: var(--red);    }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .panel-header {
+      background: #1a1d26;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-body { padding: 16px; }
+
+    /* ── Event Log ── */
+    #event-log {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    #event-log:empty::after {
+      content: "No events yet. Connect to the Pi to start monitoring…";
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-family: var(--mono);
+    }
+    .log-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1a1d26;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      border-left: 3px solid var(--muted);
+      animation: slideIn 0.3s ease;
+    }
+    .log-item.motion { border-left-color: var(--red); }
+    .log-item.sound  { border-left-color: var(--blue); }
+    .log-item .time  { color: var(--muted); flex-shrink: 0; }
+    .log-item .msg   { flex: 1; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .footer-bar {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="shield">🛡️</span>
+    <h1>Security System Dashboard</h1>
+    <span class="status-dot" id="status-dot"></span>
+    <span class="status-label" id="conn-label">OFFLINE</span>
+  </header>
+
+  <!-- IP Input Bar -->
+  <div class="ip-bar">
+    <label for="ip-input">🔌 Pi IP Address:</label>
+    <input id="ip-input" type="text" placeholder="e.g. 192.168.1.100  or  raspberrypi.local" />
+    <button id="connect-btn">Connect</button>
+  </div>
+
+  <!-- Sensor Cards -->
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-header red">🏃 Motion Sensor</div>
+      <div class="card-body">
+        <div class="sensor-value">
+          <span class="icon" id="motion-icon">🔴</span>
+          <span id="motion-val">--</span>
+          <span class="unit">STATUS</span>
+        </div>
+        <div class="badge" id="motion-badge">Not connected</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header blue">🔊 Sound Sensor</div>
+      <div class="card-body">
+        <div class="sensor-value">
+          <span class="icon" id="sound-icon">🔵</span>
+          <span id="sound-val">--</span>
+          <span class="unit">STATUS</span>
+        </div>
+        <div class="badge" id="sound-badge">Not connected</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Chart -->
+  <div class="panel">
+    <div class="panel-header">📈 History (Last 10 Readings)</div>
+    <div class="panel-body">
+      <canvas id="historyChart" height="110"></canvas>
+    </div>
+  </div>
+
+  <!-- Event Log -->
+  <div class="panel">
+    <div class="panel-header">📋 Event Log</div>
+    <div class="panel-body">
+      <ul id="event-log"></ul>
+    </div>
+  </div>
+
+  <div class="footer-bar">Last updated: <span id="last-update">—</span></div>
+
+  <script>
+    // ── Chart Setup ──────────────────────────────────────────────────────────
+    const labels     = [];
+    const motionHist = [];
+    const soundHist  = [];
+
+    const chart = new Chart(
+      document.getElementById('historyChart').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Motion',
+            data: motionHist,
+            borderColor: '#e53e3e',
+            backgroundColor: 'rgba(229,62,62,0.1)',
+            tension: 0.4, fill: true,
+            pointRadius: 4, pointBackgroundColor: '#e53e3e',
+          },
+          {
+            label: 'Sound',
+            data: soundHist,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59,130,246,0.1)',
+            tension: 0.4, fill: true,
+            pointRadius: 4, pointBackgroundColor: '#3b82f6',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          x: { ticks: { color: '#64748b' }, grid: { color: '#1e2333' } },
+          y: {
+            min: -0.1, max: 1.2,
+            ticks: { color: '#64748b', callback: v => v === 1 ? 'ON' : v === 0 ? 'OFF' : '' },
+            grid: { color: '#1e2333' }
+          }
+        },
+        plugins: { legend: { labels: { color: '#e2e8f0' } } }
+      }
+    });
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    function now() {
+      return new Date().toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    function pushHistory(m, s) {
+      if (labels.length >= 10) { labels.shift(); motionHist.shift(); soundHist.shift(); }
+      labels.push(now());
+      motionHist.push(m);
+      soundHist.push(s);
+      chart.update();
+    }
+
+    function addLogItem(type, message) {
+      const li = document.createElement('li');
+      li.className = `log-item ${type}`;
+      li.innerHTML = `<span class="time">${now()}</span><span class="msg">${message}</span>`;
+      const log = document.getElementById('event-log');
+      log.prepend(li);
+      while (log.children.length > 20) log.removeChild(log.lastChild);
+    }
+
+    function updateMotionCard(val) {
+      const on = val === 1;
+      document.getElementById('motion-val').textContent  = on ? 'ON' : 'OFF';
+      document.getElementById('motion-icon').textContent = on ? '🚨' : '✅';
+      const badge = document.getElementById('motion-badge');
+      badge.className   = on ? 'badge alert' : 'badge ok';
+      badge.textContent = on ? '⚠️ Motion Detected!' : '✓ No Motion – Area Clear';
+      if (on) addLogItem('motion', '🏃 Motion detected by PIR sensor');
+    }
+
+    function updateSoundCard(val) {
+      const on = val === 1;
+      document.getElementById('sound-val').textContent  = on ? 'ON' : 'OFF';
+      document.getElementById('sound-icon').textContent = on ? '🔔' : '🔇';
+      const badge = document.getElementById('sound-badge');
+      badge.className   = on ? 'badge warn' : 'badge ok';
+      badge.textContent = on ? '⚠️ Sound Detected!' : '✓ No Sound – Environment Quiet';
+      if (on) addLogItem('sound', '🔊 Sound detected by microphone sensor');
+    }
+
+    const dot   = document.getElementById('status-dot');
+    const label = document.getElementById('conn-label');
+
+    function setConnected(ok) {
+      dot.style.background = ok ? 'var(--green)' : 'var(--red)';
+      dot.style.boxShadow  = ok ? '0 0 8px var(--green)' : '0 0 8px var(--red)';
+      label.style.color    = ok ? 'var(--green)' : 'var(--red)';
+      label.textContent    = ok ? 'LIVE' : 'OFFLINE';
+    }
+
+    // ── Polling ──────────────────────────────────────────────────────────────
+    let PI_URL       = null;
+    let pollTimer    = null;
+    let prevMotion   = -1;
+    let prevSound    = -1;
+    let latestMotion = 0;
+    let latestSound  = 0;
+
+    async function fetchSensors() {
+      if (!PI_URL) return;
+      try {
+        const res  = await fetch(PI_URL);
+        const data = await res.json();
+
+        latestMotion = data.motion ?? 0;
+        latestSound  = data.sound  ?? 0;
+
+        if (latestMotion !== prevMotion) { updateMotionCard(latestMotion); prevMotion = latestMotion; }
+        if (latestSound  !== prevSound)  { updateSoundCard(latestSound);   prevSound  = latestSound;  }
+
+        pushHistory(latestMotion, latestSound);
+        document.getElementById('last-update').textContent = now();
+        setConnected(true);
+
+      } catch {
+        setConnected(false);
+        document.getElementById('last-update').textContent = now() + ' (Pi unreachable)';
+      }
+    }
+
+    // ── Connect Button ───────────────────────────────────────────────────────
+    document.getElementById('connect-btn').addEventListener('click', () => {
+      const ip = document.getElementById('ip-input').value.trim();
+      if (!ip) { alert('Please enter the Pi IP address first.'); return; }
+
+      if (pollTimer) clearInterval(pollTimer);
+
+      PI_URL = `http://${ip}:5000/sensors`;
+      fetchSensors();
+      pollTimer = setInterval(fetchSensors, 2000);
+    });
+
+    // Press Enter to connect
+    document.getElementById('ip-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('connect-btn').click();
+    });
+  </script>
+</body>
+</html>
